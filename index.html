@@ -2,426 +2,506 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Interface</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The System</title>
+    
+    <!-- Styles & Fonts -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- React & Firebase -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
     <style>
+        :root {
+            --primary: #06b6d4; /* Cyan-500 */
+            --primary-glow: rgba(6, 182, 212, 0.6);
+        }
+
+        body.evening-mode {
+            --primary: #ef4444; /* Red-500 */
+            --primary-glow: rgba(239, 68, 68, 0.6);
+        }
+
         body {
-            font-family: 'Rajdhani', sans-serif;
             background-color: #050505;
             color: #e0e0e0;
+            font-family: 'Rajdhani', sans-serif;
             overflow-x: hidden;
-        }
-        
-        /* The "System" Blue Glow */
-        .system-glow {
-            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5), inset 0 0 5px rgba(6, 182, 212, 0.1);
-        }
-        
-        .system-border {
-            border: 1px solid rgba(6, 182, 212, 0.6);
+            transition: all 0.5s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .system-text {
-            text-shadow: 0 0 5px rgba(6, 182, 212, 0.8);
-        }
-
+        /* System Variables */
+        .sys-text { color: var(--primary); transition: color 0.3s; }
+        .sys-border { border-color: var(--primary); transition: border-color 0.3s; }
+        .sys-bg { background-color: var(--primary); transition: background-color 0.3s; }
+        .sys-glow-text { text-shadow: 0 0 10px var(--primary-glow); }
+        
+        /* PANEL STYLES */
         .system-panel {
-            background: rgba(10, 15, 30, 0.85);
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(56, 189, 248, 0.3);
+            background: rgba(10, 15, 30, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.1);
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
         }
 
-        /* Quest Item Animation */
-        @keyframes slideIn {
-            from { transform: translateX(-20px); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
+        /* ANIMATIONS */
+        @keyframes flash-highlight {
+            0% { box-shadow: 0 0 0 rgba(0,0,0,0); background-color: rgba(10, 15, 30, 0.9); }
+            50% { box-shadow: 0 0 30px var(--primary-glow); background-color: rgba(255, 255, 255, 0.2); border-color: #fff; }
+            100% { box-shadow: 0 0 0 rgba(0,0,0,0); background-color: rgba(10, 15, 30, 0.9); }
         }
-        
-        .quest-item {
-            animation: slideIn 0.3s ease-out forwards;
+        .anim-flash { animation: flash-highlight 0.4s ease-out forwards; }
+
+        /* COMPLETED STATE */
+        .quest-done-state {
+            opacity: 0.4 !important; 
+            filter: grayscale(100%) !important;
+            border-color: #333 !important; 
+            background: #080808 !important; 
+            transform: scale(0.98);
         }
 
-        /* Checkbox Styling */
+        .strike-target { position: relative; display: inline-block; }
+        .strike-target::after {
+            content: ''; position: absolute; top: 50%; left: 0; width: 0%; height: 2px;
+            background-color: currentColor; transition: width 0.4s cubic-bezier(0.25, 1, 0.5, 1); z-index: 10;
+        }
+        .crossed .strike-target::after { width: 100%; }
+
+        /* CHECKBOX */
         .system-checkbox {
-            appearance: none;
-            width: 24px;
-            height: 24px;
-            border: 2px solid #06b6d4;
-            background: transparent;
-            cursor: pointer;
-            display: grid;
-            place-content: center;
-            transition: all 0.2s;
+            appearance: none; width: 24px; height: 24px; border: 2px solid #444;
+            background: transparent; cursor: pointer; display: grid; place-content: center;
+            transition: all 0.3s; z-index: 20;
         }
-
+        .system-checkbox:checked { border-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
         .system-checkbox::before {
-            content: "";
-            width: 12px;
-            height: 12px;
-            background: #06b6d4;
-            transform: scale(0);
-            transition: 120ms transform ease-in-out;
-            box-shadow: 0 0 10px #06b6d4;
+            content: "✔"; color: var(--primary); font-weight: bold; font-size: 16px;
+            transform: scale(0); transition: 120ms transform ease-in-out;
+        }
+        .system-checkbox:checked::before { transform: scale(1); }
+
+        /* GLITCH & SCANLINE */
+        @keyframes glitch-anim {
+            0% { clip-path: inset(10% 0 80% 0); transform: translate(-2px, 1px); }
+            20% { clip-path: inset(80% 0 10% 0); transform: translate(2px, -1px); }
+            40% { clip-path: inset(40% 0 50% 0); transform: translate(-2px, 2px); }
+            60% { clip-path: inset(20% 0 60% 0); transform: translate(2px, -2px); }
+            100% { clip-path: inset(0 0 0 0); transform: translate(0); }
+        }
+        .glitch-active { animation: glitch-anim 0.3s linear; }
+
+        @keyframes scanline { 0% { bottom: 100%; } 100% { bottom: -100%; } }
+        .scanline {
+            width: 100%; height: 100px; z-index: 10;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.1; position: absolute; bottom: 100%; pointer-events: none;
+            animation: scanline 8s linear infinite; 
         }
 
-        .system-checkbox:checked::before {
-            transform: scale(1);
+        /* FLOAT TEXT */
+        @keyframes floatUp { 
+            0% { transform: translateY(0) scale(1); opacity: 1; } 
+            100% { transform: translateY(-40px) scale(1.2); opacity: 0; } 
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
+        /* MODAL ANIMATION */
+        @keyframes window-open {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
         }
-        ::-webkit-scrollbar-track {
-            background: #0a0a0a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #0e7490;
-        }
+        .window-anim { animation: window-open 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards; }
 
-        /* Glitch effect for titles */
-        .glitch-hover:hover {
-            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
-            color: #22d3ee;
-        }
-        @keyframes glitch {
-            0% { transform: translate(0) }
-            20% { transform: translate(-2px, 2px) }
-            40% { transform: translate(-2px, -2px) }
-            60% { transform: translate(2px, 2px) }
-            80% { transform: translate(2px, -2px) }
-            100% { transform: translate(0) }
-        }
-
-        .nav-active {
-            color: #22d3ee;
-            border-top: 2px solid #22d3ee;
-            background: linear-gradient(180deg, rgba(34,211,238,0.1) 0%, rgba(0,0,0,0) 100%);
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col relative bg-[url('https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?q=80&w=2072&auto=format&fit=crop')] bg-cover bg-fixed bg-center">
-    <!-- Dark Overlay for background -->
-    <div class="fixed inset-0 bg-black/80 z-0"></div>
-
-    <!-- Floating Grid Overlay (Decorative) -->
-    <div class="fixed inset-0 z-0 pointer-events-none" style="background-image: linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px); background-size: 40px 40px;"></div>
-
-    <!-- Content Wrapper -->
-    <div class="relative z-10 flex-1 flex flex-col max-w-md mx-auto w-full h-screen overflow-hidden shadow-2xl border-x border-cyan-900/30 bg-black/50 backdrop-blur-sm">
-        
-        <!-- Header: Player Status -->
-        <header class="p-5 pb-2">
-            <div class="flex justify-between items-center mb-4">
-                <div>
-                    <h2 class="text-xs text-cyan-500 tracking-widest uppercase font-bold">Player Name</h2>
-                    <h1 class="text-3xl font-bold text-white tracking-wide system-text">BRANDON</h1>
-                </div>
-                <div class="text-right">
-                    <div class="text-xs text-cyan-500 uppercase">Job</div>
-                    <div class="text-lg font-semibold text-cyan-300">SHADOW MONARCH</div>
-                </div>
-            </div>
-
-            <!-- Level & XP -->
-            <div class="system-panel p-3 rounded-sm mb-2 relative overflow-hidden group">
-                <div class="flex justify-between items-end mb-1">
-                    <div>
-                        <span class="text-xs text-gray-400 uppercase">Level</span>
-                        <span class="text-2xl font-bold text-white ml-2" id="level-display">3</span>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-xs text-orange-400 flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg>
-                            <span id="streak-display">2</span> Day Streak
-                        </span>
-                        <div class="text-xs text-cyan-400 mt-1"><span id="xp-current">300</span> / <span id="xp-max">500</span> XP</div>
-                    </div>
-                </div>
-                
-                <!-- XP Bar Background -->
-                <div class="h-2 w-full bg-gray-800 relative">
-                    <!-- XP Bar Fill -->
-                    <div id="xp-bar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-1000 ease-out shadow-[0_0_10px_#22d3ee]" style="width: 60%;"></div>
-                </div>
-            </div>
-
-            <!-- Stat Snippet -->
-            <div class="flex gap-2 mt-2">
-                <div class="flex-1 system-panel p-2 flex justify-between items-center">
-                    <span class="text-xs text-red-400">HP</span>
-                    <span class="text-sm font-bold">1250/1250</span>
-                </div>
-                <div class="flex-1 system-panel p-2 flex justify-between items-center">
-                    <span class="text-xs text-blue-400">MP</span>
-                    <span class="text-sm font-bold">840/900</span>
-                </div>
-                <div class="flex-1 system-panel p-2 flex justify-between items-center">
-                    <span class="text-xs text-purple-400">FATIGUE</span>
-                    <span class="text-sm font-bold">12%</span>
-                </div>
-            </div>
-        </header>
-
-        <!-- Main Content Area -->
-        <main class="flex-1 overflow-y-auto p-5 pt-2 pb-24 space-y-4">
-            
-            <!-- Main Quest Header -->
-            <div class="border-l-4 border-cyan-500 pl-3 py-1 mb-4">
-                <h3 class="text-cyan-400 text-sm tracking-widest uppercase">Daily Quest</h3>
-                <h2 class="text-xl font-bold text-white">PREPARE TO BECOME STRONGER</h2>
-                <p class="text-xs text-gray-400 mt-1">Incomplete quests will result in a penalty.</p>
-            </div>
-
-            <!-- Morning 10's (Quest Block) -->
-            <div class="system-panel p-4 rounded-sm relative overflow-hidden">
-                <div class="absolute top-0 right-0 bg-cyan-900/50 px-2 py-0.5 text-[10px] text-cyan-200 uppercase">Required</div>
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-3">
-                        <div class="h-10 w-10 bg-gradient-to-br from-orange-500/20 to-yellow-500/20 border border-orange-500/50 flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-white">Morning 10's</h3>
-                            <p class="text-xs text-gray-400">No equipment needed</p>
-                        </div>
-                    </div>
-                    <button onclick="switchMode()" class="text-xs border border-cyan-500/50 text-cyan-400 px-3 py-1 hover:bg-cyan-500/20 transition-colors">
-                        SWITCH
-                    </button>
-                </div>
-            </div>
-
-            <!-- Quest List (Generated by JS) -->
-            <div id="quest-list" class="space-y-3">
-                <!-- Quests injected here -->
-            </div>
-
-            <!-- Rewards Section Preview -->
-            <div class="opacity-50 mt-8 border-t border-gray-800 pt-4">
-                <h4 class="text-xs text-gray-500 uppercase tracking-widest mb-2">Hidden Rewards</h4>
-                <div class="flex gap-2">
-                    <div class="h-12 w-12 bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-600 text-xs">?</div>
-                    <div class="h-12 w-12 bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-600 text-xs">?</div>
-                    <div class="h-12 w-12 bg-gray-800 border border-gray-700 flex items-center justify-center text-gray-600 text-xs">?</div>
-                </div>
-            </div>
-
-        </main>
-
-        <!-- Bottom Navigation -->
-        <nav class="absolute bottom-0 w-full bg-black/90 border-t border-cyan-900/50 backdrop-blur-md">
-            <div class="flex justify-around items-center h-16">
-                <!-- Tab 1: Status -->
-                <button class="flex flex-col items-center justify-center w-full h-full nav-active group transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                    <span class="text-[10px] uppercase tracking-wider">Status</span>
-                </button>
-
-                <!-- Tab 2: Inventory -->
-                <button class="flex flex-col items-center justify-center w-full h-full text-gray-500 hover:text-cyan-400 group transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    <span class="text-[10px] uppercase tracking-wider">Items</span>
-                </button>
-
-                <!-- Tab 3: Skills -->
-                <button class="flex flex-col items-center justify-center w-full h-full text-gray-500 hover:text-cyan-400 group transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    <span class="text-[10px] uppercase tracking-wider">Skills</span>
-                </button>
-
-                <!-- Tab 4: Shop -->
-                <button class="flex flex-col items-center justify-center w-full h-full text-gray-500 hover:text-cyan-400 group transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                    <span class="text-[10px] uppercase tracking-wider">Shop</span>
-                </button>
-            </div>
-        </nav>
-
-        <!-- System Alert Popup (Hidden by default) -->
-        <div id="system-alert" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/95 border-2 border-blue-500 shadow-[0_0_30px_rgba(59,130,246,0.6)] p-6 z-50 w-64 text-center hidden opacity-0 transition-opacity duration-300">
-            <div class="text-blue-400 text-xs uppercase tracking-[0.2em] mb-2 animate-pulse">System Notification</div>
-            <h3 class="text-white font-bold text-xl mb-1">QUEST COMPLETED</h3>
-            <p class="text-gray-400 text-sm" id="alert-msg">+100 XP Gained</p>
-            <div class="mt-4 pt-2 border-t border-blue-900">
-                <button onclick="closeAlert()" class="text-blue-400 hover:text-white text-sm uppercase tracking-wider">Accept</button>
-            </div>
-        </div>
-
-    </div>
+<body>
+    <div id="root"></div>
 
     <script>
-        // Game Data
-        const state = {
-            xp: 300,
-            maxXp: 500,
-            level: 3,
-            streak: 2
+        // --- FIREBASE CONFIG (DO NOT TOUCH) ---
+        const firebaseConfig = {
+          apiKey: "AIzaSyD9ieio6CveXQ2zTCARsjeDRwTSNHia9HM",
+          authDomain: "solo-leveling-project.firebaseapp.com",
+          projectId: "solo-leveling-project",
+          storageBucket: "solo-leveling-project.firebasestorage.app",
+          messagingSenderId: "164614156526",
+          appId: "1:164614156526:web:e012ef428df99ca3d543ff",
+          measurementId: "G-8J9FYRCFCD"
         };
 
-        // Daily Quests Data
-        const quests = [
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- DATA ---
+        const RANKS = {
+            morning: [{ lvl: 1, rank: "Civilian" }, { lvl: 2, rank: "E-Rank Hunter" }, { lvl: 5, rank: "D-Rank Hunter" }, { lvl: 10, rank: "C-Rank Hunter" }, { lvl: 20, rank: "B-Rank Hunter" }, { lvl: 40, rank: "A-Rank Hunter" }, { lvl: 70, rank: "S-Rank Hunter" }],
+            evening: [{ lvl: 1, rank: "Survivor" }, { lvl: 2, rank: "Shadow Soldier" }, { lvl: 5, rank: "Shadow Infantry" }, { lvl: 10, rank: "Elite Knight" }, { lvl: 20, rank: "Commander" }, { lvl: 40, rank: "Grand Marshal" }, { lvl: 70, rank: "Shadow Monarch" }]
+        };
+
+        const EXERCISES = [
+            { id: 'pushup', name: 'Push-Ups', morning: { baseReps: 10, xp: 20, desc: "Chest & Core" }, evening: { baseReps: 15, xp: 50, desc: "Intensity" }, icon: "M17 14v6m-3-3h6M6 10h2a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2zm10 0h2a2 2 0 002-2V6a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2zM6 20h2a2 2 0 002-2v-2a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2z" },
+            { id: 'squat', name: 'Squats', morning: { baseReps: 10, xp: 20, desc: "Legs & Glutes" }, evening: { baseReps: 15, xp: 50, desc: "Deep Form" }, icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
+            { id: 'leg_raise', name: 'Leg Raises', morning: { baseReps: 10, xp: 20, desc: "Lower Abs" }, evening: { baseReps: 15, xp: 50, desc: "Slow Descent" }, icon: "M19 14l-7 7m0 0l-7-7m7 7V3" },
+            { id: 'shoulder_tap', name: 'Shoulder Taps', morning: { baseReps: 10, xp: 20, desc: "Stability" }, evening: { baseReps: 15, xp: 50, desc: "Anti-Rotation" }, icon: "M13 10V3L4 14h7v7l9-11h-7z" },
+            { id: 'lunge', name: 'Lunges', morning: { baseReps: 10, xp: 20, desc: "Balance" }, evening: { baseReps: 15, xp: 50, desc: "Full ROM" }, icon: "M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" },
+            { id: 'crunch', name: 'Crunches', morning: { baseReps: 10, xp: 20, desc: "Upper Abs" }, evening: { baseReps: 15, xp: 50, desc: "Squeeze" }, icon: "M4 6h16M4 12h16m-7 6h7" }
+        ];
+
+        const HIDDEN_QUESTS = [
             { 
-                id: 1, 
-                title: "Push-ups", 
-                desc: "10 reps • Strength & Core", 
-                icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14v6m-3-3h6M6 10h2a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2zm10 0h2a2 2 0 002-2V6a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2zM6 20h2a2 2 0 002-2v-2a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2z" />`,
-                completed: false 
+                name: "Burpees", type: "reps", goal: 20, targetLabel: "20 REPS", xpReward: 250,
+                origin: "Royal H. Burpee (1930s)",
+                benefits: "Explosive full-body movement that builds endurance.",
+                steps: ["Squat down, hands on floor.", "Jump feet back to plank.", "Do a push-up.", "Jump feet forward.", "Jump up hands overhead."]
             },
             { 
-                id: 2, 
-                title: "Squats", 
-                desc: "10 reps • Legs & Glutes", 
-                icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />`,
-                completed: false 
+                name: "Plank Hold", type: "time", goal: 60, targetLabel: "60 SECONDS", xpReward: 150,
+                origin: "Joseph Pilates",
+                benefits: "Isometric core strength and mental toughness.",
+                steps: ["Forearms on ground.", "Body straight line.", "Squeeze glutes and abs.", "Hold without moving."]
             },
             { 
-                id: 3, 
-                title: "Shoulder Taps", 
-                desc: "10 reps (ea) • Stability", 
-                icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />`,
-                completed: false 
+                name: "Mtn Climbers", type: "time", goal: 45, targetLabel: "45 SECONDS", xpReward: 200,
+                origin: "Calisthenics",
+                benefits: "Core strength and cardio intensity.",
+                steps: ["High plank position.", "Drive knees to chest alternating.", "Keep hips low.", "Move as fast as possible."]
             },
             { 
-                id: 4, 
-                title: "Lunges", 
-                desc: "10 reps (ea) • Balance & Legs", 
-                icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />`,
-                completed: false 
-            },
-            {
-                id: 5,
-                title: "Crunches",
-                desc: "20 reps • Abdominals",
-                icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />`,
-                completed: false
+                name: "High Knees", type: "time", goal: 60, targetLabel: "60 SECONDS", xpReward: 200,
+                origin: "Track & Field",
+                benefits: "Agility and heart rate spike.",
+                steps: ["Stand tall.", "Run in place.", "Knees to waist height.", "Pump arms vigorously."]
             }
         ];
 
-        // Initialize
-        function init() {
-            renderQuests();
-            updateStatsUI();
-        }
+        const DEFAULT_DATA = {
+            currentMode: 'morning',
+            morning: { level: 1, xp: 0, maxXp: 200, repBonus: 0 },
+            evening: { level: 1, xp: 0, maxXp: 500, repBonus: 0 },
+            completionStatus: { morning: {}, evening: {} }
+        };
 
-        // Render Quests List
-        function renderQuests() {
-            const list = document.getElementById('quest-list');
-            list.innerHTML = '';
-
-            quests.forEach((q, index) => {
-                const div = document.createElement('div');
-                div.className = `system-panel p-4 rounded-sm flex justify-between items-center quest-item ${q.completed ? 'opacity-50 border-gray-700' : 'border-cyan-500/30'}`;
-                div.style.animationDelay = `${index * 0.1}s`; // Staggered animation
-
-                div.innerHTML = `
-                    <div class="flex items-center gap-4">
-                        <div class="h-12 w-12 ${q.completed ? 'bg-gray-800' : 'bg-cyan-900/20'} border ${q.completed ? 'border-gray-700' : 'border-cyan-500/40'} flex items-center justify-center rounded-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ${q.completed ? 'text-gray-500' : 'text-cyan-300'}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                ${q.icon}
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 class="font-bold ${q.completed ? 'text-gray-500 line-through' : 'text-white'}">${q.title}</h3>
-                            <p class="text-xs ${q.completed ? 'text-gray-600' : 'text-gray-400'}">${q.desc}</p>
-                        </div>
-                    </div>
-                    <div>
-                        <input type="checkbox" class="system-checkbox" ${q.completed ? 'checked disabled' : ''} onchange="completeQuest(${q.id})">
-                    </div>
-                `;
-                list.appendChild(div);
-            });
-        }
-
-        // Handle XP and Quest Completion
-        function completeQuest(id) {
-            const quest = quests.find(q => q.id === id);
-            if (quest && !quest.completed) {
-                quest.completed = true;
-                
-                // Add XP
-                const xpGain = 50;
-                state.xp += xpGain;
-                
-                // Check Level Up
-                let levelUp = false;
-                if (state.xp >= state.maxXp) {
-                    state.level++;
-                    state.xp = state.xp - state.maxXp;
-                    state.maxXp = Math.floor(state.maxXp * 1.2);
-                    levelUp = true;
-                }
-
-                // Re-render
-                renderQuests();
-                updateStatsUI();
-
-                // Show Alert
-                if (levelUp) {
-                    showAlert("LEVEL UP!", `You are now Level ${state.level}`);
-                } else {
-                    showAlert("QUEST COMPLETED", `+${xpGain} XP Gained`);
-                }
-            }
-        }
-
-        // Update Header Stats
-        function updateStatsUI() {
-            document.getElementById('level-display').innerText = state.level;
-            document.getElementById('streak-display').innerText = state.streak;
-            document.getElementById('xp-current').innerText = state.xp;
-            document.getElementById('xp-max').innerText = state.maxXp;
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [data, setData] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [floats, setFloats] = useState([]);
+            const [glitching, setGlitching] = useState(false);
             
-            const percentage = (state.xp / state.maxXp) * 100;
-            document.getElementById('xp-bar').style.width = `${percentage}%`;
-        }
+            const [showLevelUp, setShowLevelUp] = useState(false);
+            const [showDiffModal, setShowDiffModal] = useState(false);
+            const [hiddenAlert, setHiddenAlert] = useState(false);
+            const [hiddenDetail, setHiddenDetail] = useState(false);
+            const [currentHQ, setCurrentHQ] = useState(HIDDEN_QUESTS[0]);
+            
+            const [timerActive, setTimerActive] = useState(false);
+            const [timeLeft, setTimeLeft] = useState(0);
+            const [timerComplete, setTimerComplete] = useState(false);
+            const timerRef = useRef(null);
 
-        // System Alert System
-        function showAlert(title, msg) {
-            const alertBox = document.getElementById('system-alert');
-            const alertTitle = alertBox.querySelector('h3');
-            const alertMsg = document.getElementById('alert-msg');
+            // --- INIT ---
+            useEffect(() => {
+                auth.onAuthStateChanged((u) => {
+                    if (u) {
+                        setUser(u);
+                        db.collection('users').doc(u.uid).onSnapshot((doc) => {
+                            if (doc.exists) {
+                                const rData = doc.data();
+                                setData(rData);
+                                
+                                // Force Hidden Quest logic on reload if tasks done
+                                const mode = rData.currentMode;
+                                const done = Object.keys(rData.completionStatus[mode] || {}).length;
+                                if (done >= EXERCISES.length && !hiddenAlert && !hiddenDetail) {
+                                    setTimeout(() => setHiddenAlert(true), 1000);
+                                }
+                            } else {
+                                db.collection('users').doc(u.uid).set(DEFAULT_DATA);
+                                setData(DEFAULT_DATA);
+                            }
+                            setLoading(false);
+                        });
+                    } else {
+                        auth.signInAnonymously();
+                    }
+                });
+            }, []);
 
-            alertTitle.innerText = title;
-            alertMsg.innerText = msg;
+            // --- DB UPDATER ---
+            const updateDB = (update) => { if(user) db.collection('users').doc(user.uid).update(update); };
 
-            alertBox.classList.remove('hidden');
-            // Small delay to allow display:block to apply before opacity transition
-            setTimeout(() => {
-                alertBox.classList.remove('opacity-0');
-            }, 10);
-        }
+            const addXP = (amount, x, y) => {
+                const id = Date.now();
+                setFloats(p => [...p, { id, text: `+${amount} XP`, x, y }]);
+                setTimeout(() => setFloats(p => p.filter(f => f.id !== id)), 1000);
 
-        function closeAlert() {
-            const alertBox = document.getElementById('system-alert');
-            alertBox.classList.add('opacity-0');
-            setTimeout(() => {
-                alertBox.classList.add('hidden');
-            }, 300);
-        }
+                const mode = data.currentMode;
+                let { level, xp, maxXp } = data[mode];
+                xp += amount;
+                let leveledUp = false;
+                while (xp >= maxXp) { xp -= maxXp; level++; maxXp = Math.floor(maxXp * 1.2); leveledUp = true; }
+                
+                const newData = { ...data, [mode]: { ...data[mode], level, xp, maxXp } };
+                setData(newData);
+                updateDB({ [mode]: newData[mode] });
+                if (leveledUp) setTimeout(() => setShowLevelUp(true), 500);
+            };
 
-        function switchMode() {
-            // Placeholder for switching morning/evening
-            showAlert("SYSTEM NOTICE", "Time zone mechanics not yet available.");
-        }
+            const handleCheck = (exId, xpAmount, e) => {
+                if (data.completionStatus[data.currentMode][exId]) return;
+                
+                // Visual Coords
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = rect.left; const y = rect.top;
 
-        // Start
-        init();
+                const newStatus = { ...data.completionStatus, [data.currentMode]: { ...data.completionStatus[data.currentMode], [exId]: true } };
+                setData(prev => ({ ...prev, completionStatus: newStatus }));
+                updateDB({ completionStatus: newStatus });
+                
+                addXP(xpAmount, x, y);
+
+                if (Object.keys(newStatus[data.currentMode]).length >= EXERCISES.length) {
+                    setTimeout(() => {
+                        setCurrentHQ(HIDDEN_QUESTS[Math.floor(Math.random() * HIDDEN_QUESTS.length)]);
+                        setHiddenAlert(true);
+                    }, 1200);
+                }
+            };
+
+            const toggleMode = () => {
+                setGlitching(true); setTimeout(() => setGlitching(false), 300);
+                updateDB({ currentMode: data.currentMode === 'morning' ? 'evening' : 'morning' });
+            };
+
+            // --- HIDDEN QUESTS ---
+            const openHidden = () => {
+                setHiddenAlert(false);
+                setHiddenDetail(true);
+                setTimerActive(false); setTimerComplete(false);
+                setTimeLeft(currentHQ.type === 'time' ? currentHQ.goal : 0);
+            };
+
+            const startTimer = () => {
+                if (timerActive) {
+                    clearInterval(timerRef.current); setTimerActive(false);
+                } else {
+                    setTimerActive(true);
+                    timerRef.current = setInterval(() => {
+                        setTimeLeft(p => {
+                            if (p <= 1) {
+                                clearInterval(timerRef.current); setTimerComplete(true); setTimerActive(false); return 0;
+                            }
+                            return p - 1;
+                        });
+                    }, 1000);
+                }
+            };
+
+            const completeHidden = () => {
+                addXP(currentHQ.xpReward, window.innerWidth/2, window.innerHeight/2);
+                setHiddenDetail(false);
+                
+                const newComp = { ...data.completionStatus, [data.currentMode]: {} };
+                const newMode = { ...data[data.currentMode] };
+                newMode.repBonus += 2;
+                
+                setData(prev => ({ ...prev, completionStatus: newComp, [data.currentMode]: newMode }));
+                updateDB({ completionStatus: newComp, [data.currentMode]: newMode });
+                setTimeout(() => setShowDiffModal(true), 500);
+            };
+
+            const skipHidden = () => {
+                setHiddenAlert(false);
+                const newComp = { ...data.completionStatus, [data.currentMode]: {} };
+                setData(prev => ({ ...prev, completionStatus: newComp }));
+                updateDB({ completionStatus: newComp });
+            };
+
+            const formatTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
+
+            // --- RENDER ---
+            if (loading) return <div className="min-h-screen bg-black flex items-center justify-center text-[#06b6d4] tracking-[0.3em]">SYSTEM INITIALIZING...</div>;
+
+            const mData = data[data.currentMode];
+            const isEve = data.currentMode === 'evening';
+            const primary = isEve ? '#ef4444' : '#06b6d4';
+
+            return (
+                <div className={`min-h-screen flex flex-col relative ${isEve ? 'evening-mode' : ''}`} style={{ '--primary': primary }}>
+                    <div className="fixed inset-0 z-0 bg-black"></div>
+                    <div className="fixed inset-0 z-0 opacity-40" style={{ backgroundImage: `url(${isEve ? 'https://images.unsplash.com/photo-1505567745926-ba89000d255a' : 'https://images.unsplash.com/photo-1519608487953-e999c86e7455'})`, backgroundSize: 'cover', backgroundPosition: 'center' }}></div>
+                    <div className="fixed inset-0 z-0 bg-black/80"></div>
+                    <div className="scanline"></div>
+
+                    <div className={`relative z-10 flex-1 flex flex-col max-w-md mx-auto w-full h-screen border-x border-white/10 transition-all ${glitching ? 'glitch-active' : ''}`}>
+                        
+                        {/* HEADER */}
+                        <div className="p-6 pb-2">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                    <h2 className="text-[10px] sys-text tracking-[0.2em] font-bold">PLAYER STATUS</h2>
+                                    <h1 className="text-4xl font-bold text-white drop-shadow-[0_0_10px_var(--primary)]">YUVAL</h1>
+                                    <div className="mt-1 px-2 py-0.5 border border-white/20 bg-white/5 text-[10px] text-gray-300 inline-block">{(RANKS[data.currentMode].slice().reverse().find(r => mData.level >= r.lvl) || RANKS[data.currentMode][0]).rank}</div>
+                                </div>
+                                <button onClick={toggleMode} className="px-3 py-1 border sys-border sys-text text-xs font-bold hover:bg-white/10 transition-all">{data.currentMode.toUpperCase()}</button>
+                            </div>
+                            <div className="system-panel p-4 rounded-sm mb-2">
+                                <div className="flex justify-between items-end mb-2">
+                                    <div><span className="text-xs text-gray-400 uppercase tracking-wider">Level</span><span className="text-4xl font-bold text-white ml-1 leading-none">{mData.level}</span></div>
+                                    <div className="text-right"><div className="text-xs text-gray-400 mb-1">Experience</div><div className="text-xs sys-text font-mono">{mData.xp} / {mData.maxXp}</div></div>
+                                </div>
+                                <div className="h-1.5 w-full bg-gray-800 relative"><div className="h-full sys-bg transition-all duration-500 ease-out" style={{ width: `${(mData.xp / mData.maxXp) * 100}%`, boxShadow: '0 0 10px var(--primary)' }}></div></div>
+                            </div>
+                        </div>
+
+                        {/* LIST */}
+                        <div className="flex-1 overflow-y-auto p-6 space-y-3 no-scrollbar">
+                            <div className="border-l-2 sys-border pl-4 py-2 mb-6">
+                                <h3 className="sys-text text-xs tracking-[0.3em] uppercase font-bold mb-1">{isEve ? 'Emergency Quest' : 'Daily Quest'}</h3>
+                                <h2 className="text-2xl font-bold text-white uppercase">{isEve ? 'Penalty Zone' : 'Standard Training'}</h2>
+                            </div>
+                            
+                            {EXERCISES.map(ex => {
+                                const base = ex[data.currentMode];
+                                const total = base.baseReps + mData.repBonus;
+                                const done = data.completionStatus[data.currentMode][ex.id];
+                                return (
+                                    <div key={ex.id} className={`system-panel p-4 rounded-sm flex justify-between items-center transition-all duration-300 border ${done ? 'crossed border-gray-800 quest-done-state' : 'sys-border'}`}>
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-10 h-10 bg-white/5 border border-white/10 flex items-center justify-center rounded-sm">
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sys-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={ex.icon} />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h3 className={`font-bold uppercase tracking-wide text-white strike-target ${done ? 'crossed' : ''}`}>{ex.name}</h3>
+                                                <div className="flex gap-2 text-[10px] text-gray-400 uppercase tracking-wider"><span className="sys-text font-bold">{total} Reps</span><span>• {base.desc}</span></div>
+                                            </div>
+                                        </div>
+                                        <div className={`relative ${done && 'anim-flash'}`}>
+                                            <input type="checkbox" 
+                                                className="system-checkbox"
+                                                checked={!!done}
+                                                disabled={!!done}
+                                                onChange={(e) => handleCheck(ex.id, base.xp, e)}
+                                            />
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+
+                        {/* FLOATS */}
+                        {floats.map(f => (
+                            <div key={f.id} className="fixed pointer-events-none z-50 font-bold text-xl sys-text sys-glow-text animate-[floatUp_0.8s_ease-out_forwards]" style={{ left: f.x, top: f.y }}>{f.text}</div>
+                        ))}
+
+                        {/* MODALS & ALERTS */}
+                        {(hiddenAlert || hiddenDetail) && <div className="fixed inset-0 bg-black/80 z-40 backdrop-blur-sm"></div>}
+                        
+                        {hiddenAlert && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-[window-open_0.3s_ease-out]">
+                                <div className="w-full max-w-sm bg-black border-2 sys-border p-6 text-center shadow-[0_0_50px_rgba(0,0,0,0.9)] relative">
+                                    <div className="sys-text text-xs font-bold tracking-[0.3em] animate-pulse mb-4">⚠ ALERT</div>
+                                    <h2 className="text-3xl font-bold text-white mb-6">HIDDEN QUEST</h2>
+                                    <p className="text-gray-400 text-xs mb-6">A hidden condition has been met.</p>
+                                    <div className="flex gap-2">
+                                        <button onClick={skipHidden} className="flex-1 py-3 border border-[#333] text-gray-500 font-bold text-xs tracking-widest hover:text-white">SKIP</button>
+                                        <button onClick={openHidden} className="flex-1 py-3 sys-bg text-black font-bold text-xs tracking-widest hover:opacity-90">ACCEPT</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {hiddenDetail && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-[window-open_0.3s_ease-out]">
+                                <div className="w-full max-w-md bg-black border sys-border flex flex-col max-h-[85vh] shadow-[0_0_50px_var(--primary-glow)]">
+                                    <div className="p-4 border-b border-white/10 bg-white/5 flex justify-between"><span className="sys-text font-bold tracking-widest">SECRET QUEST</span></div>
+                                    <div className="p-8 overflow-y-auto flex flex-col flex-1">
+                                        <h1 className="text-4xl text-white font-bold text-center mb-6 drop-shadow-md">{currentHQ.name}</h1>
+                                        
+                                        <div className="border sys-border p-6 text-center w-full mb-6 bg-white/5">
+                                            <div className="text-gray-500 text-xs tracking-widest mb-2">GOAL</div>
+                                            {currentHQ.type === 'time' ? (
+                                                <>
+                                                    <div className="text-5xl sys-text font-mono font-bold mb-4">{formatTime(timeLeft)}</div>
+                                                    {!timerComplete ? (
+                                                        <button onClick={startTimer} className="w-full py-2 border sys-border sys-text font-bold tracking-widest hover:bg-white/10 transition-colors">
+                                                            {timerActive ? 'PAUSE' : 'START TIMER'}
+                                                        </button>
+                                                    ) : <div className="text-green-500 font-bold tracking-widest text-xl">GOAL MET</div>}
+                                                </>
+                                            ) : (
+                                                <div className="text-5xl sys-text font-mono font-bold">{currentHQ.targetLabel}</div>
+                                            )}
+                                        </div>
+                                        
+                                        <div className="space-y-4 text-sm">
+                                            <div><h3 className="sys-text text-xs font-bold">ORIGIN</h3><p className="text-gray-400 text-xs">{currentHQ.origin}</p></div>
+                                            <div><h3 className="sys-text text-xs font-bold">BENEFITS</h3><p className="text-gray-400 text-xs">{currentHQ.benefits}</p></div>
+                                            <div>
+                                                <h3 className="sys-text text-xs font-bold mb-1">INSTRUCTIONS</h3>
+                                                <ol className="list-decimal list-inside text-gray-400 text-xs space-y-1">{currentHQ.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <button 
+                                        onClick={completeHidden}
+                                        disabled={currentHQ.type === 'time' && !timerComplete}
+                                        className={`w-full py-6 font-bold text-sm tracking-[0.2em] transition-all ${currentHQ.type === 'time' && !timerComplete ? 'bg-[#111] text-[#444] cursor-not-allowed' : 'sys-bg text-black hover:opacity-90'}`}
+                                    >
+                                        {currentHQ.type === 'time' && !timerComplete ? 'LOCKED' : 'COMPLETE QUEST'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* LEVEL UP */}
+                        {showLevelUp && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-[window-open_0.3s_ease-out]" onClick={() => setShowLevelUp(false)}>
+                                <div className="text-center">
+                                    <h1 className="text-6xl font-bold text-white mb-2 sys-glow-text">LEVEL UP</h1>
+                                    <div className="sys-text font-bold tracking-[0.2em] animate-pulse">Tap to continue</div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* DIFF UP */}
+                        {showDiffModal && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-[window-open_0.3s_ease-out]" onClick={() => setShowDiffModal(false)}>
+                                <div className="text-center p-8 border sys-border bg-black shadow-[0_0_50px_var(--primary-glow)]">
+                                    <h1 className="text-3xl font-bold text-white mb-2">DIFFICULTY INCREASED</h1>
+                                    <p className="text-gray-400 text-sm mb-6">All Exercises +2 Reps</p>
+                                    <button className="px-8 py-2 sys-bg text-black font-bold text-xs tracking-widest hover:opacity-90">ACCEPT</button>
+                                </div>
+                            </div>
+                        )}
+
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
 </body>
 </html>
+
 
